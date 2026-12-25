@@ -156,6 +156,15 @@ button,input,select,textarea{max-width:100%}
   .wel-box{max-width:26rem}
   .day{flex-wrap:wrap;overflow:visible}
 }
+input,select,textarea{min-width:0;max-width:100%;font-size:16px}
+:where(input:not([type=checkbox]):not([type=radio]),select,textarea){box-sizing:border-box}
+select{text-overflow:ellipsis}
+.shade{box-sizing:border-box;width:100%;max-width:100vw;overflow:hidden}
+.drawer,.sheet{min-width:0}
+.drawer-body,.sheet,.screen,.form{overflow-x:hidden}
+.drawer-body label,.form label,.glass label,.wel-label{min-width:0;max-width:100%}
+.glass input,.wel-box input,.drawer-body input,.drawer-body select,.drawer-body textarea,.screen input,.screen select,.screen textarea,.sheet input,.sheet select,.sheet textarea,.auth input{width:100%}
+.sheet-actions button,.drawer-foot button{max-width:100%;white-space:normal}
 @media(min-width:1200px){
   .au-top{padding:5rem 6rem}
   .au-panel{padding:3rem 5rem 5rem}
