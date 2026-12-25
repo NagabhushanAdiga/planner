@@ -111,7 +111,7 @@ aside button{width:auto;margin:0 .7rem;padding:.6rem;border-radius:8px;font-weig
 .goal-shade.closing{animation:shadeOut .3s ease both}
 .goal-shade.closing .drawer{pointer-events:none;animation:slideRight .3s ease-in both}
 @media(prefers-reduced-motion:reduce){.drawer{animation:none}}
-.app .fab{position:fixed;z-index:15;right:max(1rem,calc(50% - 16rem + 1rem));bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);left:auto;margin:0}
+.app .fab{position:fixed;z-index:15;right:calc(env(safe-area-inset-right,0px) + 1rem);bottom:max(1rem,env(safe-area-inset-bottom,0px));left:auto;margin:0}
 header>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .task .open{min-width:0;overflow-wrap:anywhere}
 .wel{min-height:100dvh;padding:max(1rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom))}
@@ -172,7 +172,7 @@ button,input,select,textarea{max-width:100%}
   .drawer-bar{display:none}
   .drawer-head,.drawer-body{padding-left:1.35rem;padding-right:1.35rem}
   .drawer-foot{padding:1rem 1.35rem 1.2rem}
-  .app .fab{right:1.5rem}
+  .app .fab{right:calc(env(safe-area-inset-right,0px) + 1.5rem)}
   .sheet{border-radius:16px;max-width:28rem;max-height:min(80vh,40rem);padding:1.4rem;padding-bottom:1.4rem}
   .screen main{max-width:32rem;padding:2rem 1.5rem}
   .wel-box{max-width:26rem}

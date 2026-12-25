@@ -275,7 +275,7 @@ export default function App({ onSave, onLogout, name, year }) {
               <button type="button" aria-label="Close" onClick={() => setClosingAdd(true)}><Icon name="close" /></button>
             </div>
             <div className="drawer-body">
-              <label>Goal name<input autoFocus value={title} placeholder="Goal name" aria-label="Goal name" onChange={(e) => setTitle(e.target.value)} /></label>
+              <label>Goal name<input autoFocus={window.matchMedia("(hover: hover) and (pointer: fine)").matches} value={title} placeholder="Goal name" aria-label="Goal name" onChange={(e) => setTitle(e.target.value)} /></label>
               <label>Category<select value={cat} aria-label="Category" onChange={(e) => setCat(e.target.value)}>
                 {Object.entries(CATS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select></label>
