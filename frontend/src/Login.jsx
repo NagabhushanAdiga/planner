@@ -77,6 +77,15 @@ export default function Auth() {
   const [account, setAccount] = React.useState();
   const [ui, setUi] = React.useState({ register: false, show: false, msg: "" });
   const [busy, setBusy] = React.useState(false);
+  const switchTimer = React.useRef(null);
+  React.useEffect(() => () => clearTimeout(switchTimer.current), []);
+  const toggleMode = () => {
+    if (busy) return;
+    setBusy(true);
+    setUi((u) => ({ register: !u.register, show: false, msg: "" }));
+    clearTimeout(switchTimer.current);
+    switchTimer.current = setTimeout(() => setBusy(false), 350);
+  };
   const say = (msg) => setUi((u) => ({ ...u, msg }));
   const enter = (me) => setAccount({ user: me.email, name: me.name, year: me.year });
   React.useEffect(() => {
@@ -109,6 +118,7 @@ export default function Auth() {
   const isLogin = !ui.register;
   return (
     <div className="au">
+      {busy && <div className="veil"><div className="loader" role="status" aria-label="Loading" /></div>}
       <section className="au-top">
         <div className="au-logo">{svg("M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4")}</div>
         <p className="au-kicker">Year planner</p>
@@ -135,7 +145,7 @@ export default function Auth() {
           <p className="au-msg" role="status">{ui.msg}</p>
           <button className="au-go" type="submit" disabled={busy}>{busy ? "Please wait" : isLogin ? "Log in" : "Create account"}</button>
         </form>
-        <p className="au-foot">{isLogin ? "New here?" : "Have an account?"} <button type="button" onClick={() => setUi({ register: isLogin, show: false, msg: "" })}>{isLogin ? "Create account" : "Log in"}</button></p>
+        <p className="au-foot">{isLogin ? "New here?" : "Have an account?"} <button type="button" disabled={busy} onClick={toggleMode}>{isLogin ? "Create account" : "Log in"}</button></p>
         <p className="au-credit">Designed &amp; Developed by<b>Nagabhushan Adiga</b></p>
       </section>
     </div>
