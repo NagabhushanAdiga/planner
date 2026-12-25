@@ -18,11 +18,12 @@ export default function SyncedApp({ user, name, year, onLogout }) {
   const fetchPlan = async () => {
     setState("loading");
     try {
-      const { tasks } = await api("/planner/" + year);
+      const { tasks, trips, leaves } = await api("/planner/" + year);
       // Changes that never reached the server are newer than what it has.
       const unsent = get(key + "-dirty") && get(key);
       if (tasks && !unsent) {
         set(key, JSON.stringify(tasks));
+        set(key + "-extras", JSON.stringify({ trips: trips || [], leaves: leaves || [] }));
         set(key + "-trips", "1");
       }
       setKey(key);
@@ -39,15 +40,15 @@ export default function SyncedApp({ user, name, year, onLogout }) {
 
   const send = async () => {
     while (latest.current) {
-      const tasks = latest.current;
+      const snapshot = latest.current;
       try {
-        await api("/planner/" + year, "PUT", { tasks });
+        await api("/planner/" + year, "PUT", snapshot);
       } catch (error) {
         setProblem(error.status === 401 ? "You've been logged out. Log in again to save your changes." : "Your latest changes aren't saved to your account yet. Trying again.");
         if (error.status !== 401) timer.current = setTimeout(push, 5000);
         return false;
       }
-      if (latest.current === tasks) latest.current = null;
+      if (latest.current === snapshot) latest.current = null;
     }
     drop(key + "-dirty");
     setProblem("");
@@ -59,8 +60,8 @@ export default function SyncedApp({ user, name, year, onLogout }) {
     sending.current ??= send().finally(() => { sending.current = null; });
     return sending.current;
   };
-  const save = (tasks) => {
-    latest.current = tasks;
+  const save = (tasks, trips, leaves) => {
+    latest.current = { tasks, trips, leaves };
     set(key + "-dirty", "1");
     clearTimeout(timer.current);
     timer.current = setTimeout(push, 800);
@@ -74,7 +75,7 @@ export default function SyncedApp({ user, name, year, onLogout }) {
     }
     clearTimeout(timer.current);
     // Unsaved changes stay in this browser and are sent after the next login.
-    if (saved) [key, key + "-trips"].forEach(drop);
+    if (saved) [key, key + "-trips", key + "-extras"].forEach(drop);
     onLogout();
   };
 

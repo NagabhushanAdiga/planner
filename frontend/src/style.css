@@ -172,3 +172,12 @@ select{text-overflow:ellipsis}
   main{max-width:72rem}
   .months{gap:16px}
 }
+
+.field{display:flex;flex-direction:column;gap:.35rem;margin:0 0 .9rem;font-weight:600;font-size:.9rem}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:.4rem .8rem}.chips button.on{border:2px solid var(--accent)}
+.plan{margin-top:1rem}.plan h2{margin:0 0 .5rem}.plan ul{list-style:none;margin:0;padding:0}.plan li{display:flex;align-items:center;gap:.5rem;padding:.5rem 0;border-top:1px solid #fff3}.plan li span{flex:1;min-width:0;overflow-wrap:anywhere}.plan li small{display:block;opacity:.85}.plan button{border:0;border-radius:8px;padding:.35rem .7rem;background:#ffffff26;color:inherit}.plan button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+
+.plan-link{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin:1rem 0 0;padding:1rem;border-radius:8px;font-weight:700}.plan-link small{font-weight:400;opacity:.8}
+
+.plan-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:1rem}.plan-cards .plan-link{margin:0}
+
+.plan{margin-top:1rem}.plan li.entry{gap:.6rem;margin:10px 0;padding:.9rem;border:0;border-left:5px solid var(--accent);border-radius:8px;background:var(--card);color:var(--ink);box-shadow:0 3px 12px #0000000f;flex-wrap:nowrap}.plan li.entry span{flex:1;min-width:0}.plan li.entry b{display:block;font-size:1.05rem}.plan li.entry small{display:block;margin-top:.2rem;opacity:.75}.plan li.entry button{background:var(--bg);color:var(--ink);border:1px solid #7896}.plan-empty{text-align:center;opacity:.7}

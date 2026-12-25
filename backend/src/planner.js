@@ -21,6 +21,19 @@ const cleanTask = (t) => {
   };
 };
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+// Trips use "what" for the place, leaves for the reason.
+const cleanEntry = (t) => {
+  if (!t || typeof t !== "object" || !t.id || !DATE.test(t.start) || !DATE.test(t.end)) return null;
+  return { id: String(t.id).slice(0, 100), start: t.start, end: t.end, what: String(t.what ?? "").trim().slice(0, 500) };
+};
+const cleanEntries = (list) => {
+  if (list === undefined) return [];
+  if (!Array.isArray(list) || list.length > 1000) return null;
+  const out = list.map(cleanEntry);
+  return out.includes(null) ? null : out;
+};
+
 export const plannerRoutes = Router();
 plannerRoutes.use(requireUser);
 
@@ -34,7 +47,7 @@ plannerRoutes.param("year", (req, res, next, value) => {
 // tasks is null when this year has never been saved, so the app can start a new plan.
 plannerRoutes.get("/:year", async (req, res) => {
   const planner = await Planner.findOne({ user: req.user._id, year: req.year }).lean();
-  res.json({ tasks: planner ? planner.tasks : null });
+  res.json({ tasks: planner ? planner.tasks : null, trips: planner?.trips ?? [], leaves: planner?.leaves ?? [] });
 });
 
 plannerRoutes.put("/:year", async (req, res) => {
@@ -42,6 +55,9 @@ plannerRoutes.put("/:year", async (req, res) => {
   if (!Array.isArray(list) || list.length > 5000) return res.status(400).json({ error: "Tasks could not be saved." });
   const tasks = list.map(cleanTask);
   if (tasks.includes(null)) return res.status(400).json({ error: "One of the tasks is not valid." });
-  await Planner.updateOne({ user: req.user._id, year: req.year }, { $set: { tasks } }, { upsert: true });
+  const trips = cleanEntries(req.body.trips);
+  const leaves = cleanEntries(req.body.leaves);
+  if (!trips || !leaves) return res.status(400).json({ error: "Trips or leaves could not be saved." });
+  await Planner.updateOne({ user: req.user._id, year: req.year }, { $set: { tasks, trips, leaves } }, { upsert: true });
   res.json({ ok: true });
 });
