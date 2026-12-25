@@ -41,6 +41,7 @@ export default function App({ onSave, onLogout, name, year }) {
   const [open, setOpen] = React.useState(null);
   const [draft, setDraft] = React.useState("");
   const [adding, setAdding] = React.useState(false);
+  const [closingAdd, setClosingAdd] = React.useState(false);
   const [inMonth, setInMonth] = React.useState(false);
   const [plans, setPlans] = React.useState(false);
   const [menu, setMenu] = React.useState(false);
@@ -101,7 +102,7 @@ export default function App({ onSave, onLogout, name, year }) {
     const picked = taskDays.length ? [...taskDays].sort() : [null];
     const base = { week, category: cat, title: title.trim(), notes: draft, time, done: false };
     setTasks([...tasks, ...picked.map((d, i) => ({ ...base, id: stamp + "-" + i, day: d }))]);
-    setAdding(false);
+    setClosingAdd(true);
   };
   const toggleDay = (i) => setTaskDays((cur) => cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]);
   const pickDays = (list) => setTaskDays((cur) => list.every((i) => cur.includes(i)) && cur.length === list.length ? [] : list);
@@ -258,15 +259,20 @@ export default function App({ onSave, onLogout, name, year }) {
         </div>
       )}
       {adding && (
-        <div className="shade add-shade" onClick={(e) => e.target === e.currentTarget && setAdding(false)}>
-          <div className="drawer" role="dialog" aria-modal="true" aria-label="New goal">
+        <div className={"shade add-shade goal-shade" + (closingAdd ? " closing" : "")} onClick={(e) => e.target === e.currentTarget && setClosingAdd(true)}>
+          <div className="drawer" role="dialog" aria-modal="true" aria-label="New goal" onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget && closingAdd && e.animationName === "slideRight") {
+              setAdding(false);
+              setClosingAdd(false);
+            }
+          }}>
             <div className="drawer-bar" aria-hidden="true" />
             <div className="drawer-head">
               <div>
                 <h2>New goal</h2>
                 <p>Week {week}</p>
               </div>
-              <button type="button" aria-label="Close" onClick={() => setAdding(false)}><Icon name="close" /></button>
+              <button type="button" aria-label="Close" onClick={() => setClosingAdd(true)}><Icon name="close" /></button>
             </div>
             <div className="drawer-body">
               <label>Goal name<input autoFocus value={title} placeholder="Goal name" aria-label="Goal name" onChange={(e) => setTitle(e.target.value)} /></label>
@@ -292,7 +298,7 @@ export default function App({ onSave, onLogout, name, year }) {
               <label>Details (optional)<textarea rows="3" value={draft} placeholder="Details (optional)" aria-label="Details" onChange={(e) => setDraft(e.target.value)} /></label>
             </div>
             <div className="drawer-foot">
-              <button className="save" disabled={!title.trim()} onClick={add}>Add goal</button>
+              <button className="save" disabled={!title.trim() || closingAdd} onClick={add}>Add goal</button>
             </div>
           </div>
         </div>

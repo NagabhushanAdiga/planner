@@ -102,6 +102,14 @@ aside button{width:auto;margin:0 .7rem;padding:.6rem;border-radius:8px;font-weig
 .drawer-foot{flex:none;padding:.85rem 1.1rem calc(.9rem + env(safe-area-inset-bottom,0px));border-top:1px solid #7894;background:var(--card)}
 @keyframes slideUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes slideLeft{from{transform:translateX(100%)}to{transform:none}}
+@keyframes slideRight{from{transform:none}to{transform:translateX(100%)}}
+@keyframes shadeIn{from{background-color:transparent}to{background-color:#0008}}
+@keyframes shadeOut{from{background-color:#0008}to{background-color:transparent}}
+.goal-shade{justify-content:flex-end;align-items:stretch;animation:shadeIn .7s ease both}
+.goal-shade .drawer{max-width:26rem;max-height:none;height:100%;border-radius:16px 0 0 16px;animation:slideLeft .7s ease-in-out both}
+.goal-shade .drawer-bar{display:none}
+.goal-shade.closing{animation:shadeOut .3s ease both}
+.goal-shade.closing .drawer{pointer-events:none;animation:slideRight .3s ease-in both}
 @media(prefers-reduced-motion:reduce){.drawer{animation:none}}
 .app .fab{position:fixed;z-index:15;right:max(1rem,calc(50% - 16rem + 1rem));bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);left:auto;margin:0}
 header>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -170,6 +178,7 @@ button,input,select,textarea{max-width:100%}
   .wel-box{max-width:26rem}
   .day{flex-wrap:wrap;overflow:visible}
 }
+@media(prefers-reduced-motion:reduce){.goal-shade,.goal-shade.closing,.goal-shade .drawer,.goal-shade.closing .drawer{animation-duration:.001ms}}
 input,select,textarea{min-width:0;max-width:100%;font-size:16px}
 :where(input:not([type=checkbox]):not([type=radio]),select,textarea){box-sizing:border-box}
 select{text-overflow:ellipsis}
