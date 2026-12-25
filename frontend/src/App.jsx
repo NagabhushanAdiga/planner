@@ -65,16 +65,17 @@ export default function App({ onSave, onLogout, name, year }) {
   const [leave, setLeave] = React.useState(false);
   const [finishing, setFinishing] = React.useState(null);
   const first = React.useRef(true);
+  const page = inMonth ? "week-" + week : plans || "home";
   React.useEffect(() => {
     document.body.style.overflow = menu || open || adding || doomed || leave || finishing || entry ? "hidden" : "";
   }, [menu, open, adding, doomed, leave, finishing, entry]);
-  React.useEffect(() => { window.scrollTo(0, 0); }, [inMonth]);
+  React.useEffect(() => { window.scrollTo(0, 0); }, [inMonth, plans]);
   React.useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
     setBusy(true);
     const timer = setTimeout(() => setBusy(false), 500);
     return () => clearTimeout(timer);
-  }, [inMonth]);
+  }, [page]);
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const start = Date.UTC(year, 0, 1);
@@ -122,7 +123,8 @@ export default function App({ onSave, onLogout, name, year }) {
     <section className="plan">
       <ul>
         {[...list].sort((a, b) => a.start.localeCompare(b.start)).map((x) => (
-          <li key={x.id} className="entry">
+          <li key={x.id} className={"entry " + kind}>
+            {kind === "trip" && <i className="trip-icon" aria-hidden="true"><Icon name="travel" /></i>}
             <span><b>{x.what}</b><small>{showDate(x.start)} to {showDate(x.end)}</small></span>
             <button aria-label={"Edit " + x.what} onClick={() => setEntry({ kind, ...x })}><Icon name="edit" /></button>
             <button aria-label={"Delete " + x.what} onClick={() => window.confirm("Delete \"" + x.what + "\"?") && setList(list.filter((y) => y.id !== x.id))}><Icon name="trash" /></button>
@@ -146,12 +148,15 @@ export default function App({ onSave, onLogout, name, year }) {
     <header className={inMonth || plans ? "" : "home"}>
       <span style={{ flex: 1 }}>{plans === "trip" ? "Trips planned" : plans === "leave" ? "Leaves applied" : inMonth ? MONTHS[w.month] : "My Planner"}</span>
       <button aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
-      <button className="menu-btn" aria-label="Open menu" onClick={() => setMenu(true)}><Icon name="menu" /></button>
+      <button className="menu-btn" aria-label="Open menu" aria-expanded={menu} aria-controls="planner-menu" onClick={() => setMenu(true)}><Icon name="menu" /></button>
       {(inMonth || plans) && <button aria-label="Back" onClick={() => { setInMonth(false); setPlans(false); }}><Icon name="back" /></button>}
     </header>
     {menu && <div className="dim" onClick={() => setMenu(false)} />}
-    <aside className={menu ? "show" : ""}>
-      <div className="brand"><b>{name ? name + "’s " + year : "My " + year}</b><span>{days} {early ? "days to go" : "days left"}</span></div>
+    <aside id="planner-menu" className={menu ? "show" : ""}>
+      <div className="brand">
+        <button className="aside-close" aria-label="Close menu" onClick={() => setMenu(false)}><Icon name="close" /></button>
+        <b>{name ? name + "’s " + year : "My " + year}</b><span>{days} {early ? "days to go" : "days left"}</span>
+      </div>
       <button className={inMonth || plans ? "" : "current"} onClick={() => go(false)}><i><Icon name="home" /></i>Home</button>
       <button onClick={() => go(true)}><i><Icon name="week" /></i>This week</button>
       <button className={plans === "trip" ? "current" : ""} onClick={() => { setInMonth(false); setPlans("trip"); setMenu(false); window.scrollTo(0, 0); }}><i><Icon name="travel" /></i>Trips planned</button>
@@ -167,15 +172,18 @@ export default function App({ onSave, onLogout, name, year }) {
     <main>
       {!inMonth && !plans && (<>
       <section className="sky">
+        <p className="sky-kicker">Your {year} planner</p>
         <p className="hi">Hi {name}! 🌟</p>
-        <p>{early ? "Your amazing year starts in" : "You still have time to shine"}</p>
+        <p className="sky-message">{early ? "Your amazing year starts in" : "You still have time to shine"}</p>
         <div className="big">{days}<span>days</span></div>
-        <progress max="100" value={pct(tasks)} aria-label="Year progress" />
-        <p>{tasks.filter((t) => t.done).length} of {tasks.length} tasks done</p>
+        <div className="sky-progress">
+          <div className="sky-progress-label"><span>Goal progress</span><strong>{tasks.filter((t) => t.done).length} of {tasks.length} {tasks.length === 1 ? "goal" : "goals"} done</strong></div>
+          <progress max="100" value={pct(tasks)} aria-label="Year progress" />
+        </div>
       </section>
       <div className="plan-cards">
-        <button className="plan-link" onClick={() => setPlans("trip")}>✈️ Trips planned<small>{trips.length} {trips.length === 1 ? "trip" : "trips"}</small></button>
-        <button className="plan-link" onClick={() => setPlans("leave")}>🌴 Leaves applied<small>{leaves.length} {leaves.length === 1 ? "leave" : "leaves"}</small></button>
+        <button className="month plan-link" onClick={() => setPlans("trip")}><em aria-hidden="true">✈️</em><strong>Trips planned</strong><small>{trips.length} {trips.length === 1 ? "trip" : "trips"}</small></button>
+        <button className="month plan-link" onClick={() => setPlans("leave")}><em aria-hidden="true">🌴</em><strong>Leaves applied</strong><small>{leaves.length} {leaves.length === 1 ? "leave" : "leaves"}</small></button>
       </div>
       <div className="months">
             {MONTHS.map((_, m) => {
@@ -199,7 +207,7 @@ export default function App({ onSave, onLogout, name, year }) {
         ))}
       </div>
       <div className="summary">
-        <div><h3>{w.label}</h3><p>{inWeek.filter((t) => t.done).length} of {inWeek.length} tasks done</p></div>
+        <div><h3>{w.label}</h3><p>{inWeek.filter((t) => t.done).length} of {inWeek.length} {inWeek.length === 1 ? "goal" : "goals"} done</p></div>
         <span className="ring" style={{ "--p": pct(inWeek) }}><i>{pct(inWeek)}%</i></span>
       </div>
       <div className="day">
@@ -228,14 +236,14 @@ export default function App({ onSave, onLogout, name, year }) {
               <b>{timeLabel(h)}</b>
               <div>
                 <ul>{inDay.filter((t) => t.time === h).map(card)}</ul>
-                <button className="plus" aria-label={"Add task at " + timeLabel(h)} onClick={() => openAdd(day, h)}>+ Add</button>
+                <button className="plus" aria-label={"Add goal at " + timeLabel(h)} onClick={() => openAdd(day, h)}>+ Add</button>
               </div>
             </div>
           ))}
         </>)}
       </>)}
-      {day === null && !inWeek.length && <p>No tasks this week. Tap Add task to create one.</p>}
-      <button className="fab" onClick={() => openAdd(day, "")}><Icon name="add" />Add task</button>
+      {day === null && !inWeek.length && <p>No goals this week. Tap Add goal to create one.</p>}
+      <button className="fab" onClick={() => openAdd(day, "")}><Icon name="add" />Add goal</button>
       </>)}
       {open && (
         <div className="shade" onClick={(e) => e.target === e.currentTarget && setOpen(null)}>
@@ -251,17 +259,17 @@ export default function App({ onSave, onLogout, name, year }) {
       )}
       {adding && (
         <div className="shade add-shade" onClick={(e) => e.target === e.currentTarget && setAdding(false)}>
-          <div className="drawer" role="dialog" aria-modal="true" aria-label="New task">
+          <div className="drawer" role="dialog" aria-modal="true" aria-label="New goal">
             <div className="drawer-bar" aria-hidden="true" />
             <div className="drawer-head">
               <div>
-                <h2>New task</h2>
+                <h2>New goal</h2>
                 <p>Week {week}</p>
               </div>
               <button type="button" aria-label="Close" onClick={() => setAdding(false)}><Icon name="close" /></button>
             </div>
             <div className="drawer-body">
-              <label>Task name<input autoFocus value={title} placeholder="Task name" aria-label="Task name" onChange={(e) => setTitle(e.target.value)} /></label>
+              <label>Goal name<input autoFocus value={title} placeholder="Goal name" aria-label="Goal name" onChange={(e) => setTitle(e.target.value)} /></label>
               <label>Category<select value={cat} aria-label="Category" onChange={(e) => setCat(e.target.value)}>
                 {Object.entries(CATS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select></label>
@@ -284,7 +292,7 @@ export default function App({ onSave, onLogout, name, year }) {
               <label>Details (optional)<textarea rows="3" value={draft} placeholder="Details (optional)" aria-label="Details" onChange={(e) => setDraft(e.target.value)} /></label>
             </div>
             <div className="drawer-foot">
-              <button className="save" disabled={!title.trim()} onClick={add}>Add task</button>
+              <button className="save" disabled={!title.trim()} onClick={add}>Add goal</button>
             </div>
           </div>
         </div>
@@ -310,19 +318,19 @@ export default function App({ onSave, onLogout, name, year }) {
       )}
       {doomed && (
         <div className="shade" onClick={(e) => e.target === e.currentTarget && setDoomed(null)}>
-          <div className="sheet" role="alertdialog" aria-modal="true" aria-label="Delete task">
-            <h2>Delete this task?</h2>
+          <div className="sheet" role="alertdialog" aria-modal="true" aria-label="Delete goal">
+            <h2>Delete this goal?</h2>
             <p>"{doomed.title}" and its details will be removed. You can't undo this.</p>
             <div className="sheet-actions">
-              <button style={{ background: "#be123c", color: "#fff" }} onClick={() => { setTasks(tasks.filter((x) => x.id !== doomed.id)); setDoomed(null); }}>Delete task</button>
-              <button autoFocus onClick={() => setDoomed(null)}>Keep task</button>
+              <button style={{ background: "#be123c", color: "#fff" }} onClick={() => { setTasks(tasks.filter((x) => x.id !== doomed.id)); setDoomed(null); }}>Delete goal</button>
+              <button autoFocus onClick={() => setDoomed(null)}>Keep goal</button>
             </div>
           </div>
         </div>
       )}
       {finishing && (
         <div className="shade" onClick={(e) => e.target === e.currentTarget && setFinishing(null)}>
-          <div className="sheet" role="alertdialog" aria-modal="true" aria-label="Mark task done">
+          <div className="sheet" role="alertdialog" aria-modal="true" aria-label="Mark goal done">
             <h2>Mark this done?</h2>
             <p>"{finishing.title}" will be marked complete.</p>
             <div className="sheet-actions">
@@ -336,7 +344,7 @@ export default function App({ onSave, onLogout, name, year }) {
         <div className="shade out-shade" onClick={(e) => e.target === e.currentTarget && setLeave(false)}>
           <div className="sheet" role="alertdialog" aria-modal="true" aria-label="Log out">
             <h2>Log out?</h2>
-            <p>You'll need to log in again to see your planner. Your tasks stay saved.</p>
+            <p>You'll need to log in again to see your planner. Your goals stay saved.</p>
             <div className="sheet-actions">
               <button style={{ background: "#be123c", color: "#fff" }} onClick={onLogout}>Log out</button>
               <button autoFocus onClick={() => setLeave(false)}>Stay</button>

@@ -110,7 +110,7 @@ export default function Auth() {
       enter(me);
     } catch (error) {
       const browserOnly = !ui.register && error.status === 401 && read("planner2027-users", {})[name];
-      say(browserOnly ? "If you made this account before accounts moved online, create it again with the same email. Your tasks in this browser will be kept." : error.message);
+      say(browserOnly ? "If you made this account before accounts moved online, create it again with the same email. Your goals in this browser will be kept." : error.message);
     } finally { setBusy(false); }
   };
   const svg = (d) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
