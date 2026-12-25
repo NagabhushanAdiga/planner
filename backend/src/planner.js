@@ -1,0 +1,47 @@
+import { Router } from "express";
+import { requireUser } from "./auth.js";
+import { Planner } from "./models.js";
+
+const CATEGORIES = ["study", "health", "money", "habits", "travel", "others"];
+
+// Returns only the fields the planner uses, or null if the task can't be shown.
+const cleanTask = (t) => {
+  if (!t || typeof t !== "object") return null;
+  const title = String(t.title ?? "").trim().slice(0, 500);
+  if (!t.id || !title || !Number.isInteger(t.week) || t.week < 1 || t.week > 52) return null;
+  return {
+    id: String(t.id).slice(0, 100),
+    week: t.week,
+    category: CATEGORIES.includes(t.category) ? t.category : "others",
+    title,
+    notes: String(t.notes ?? "").slice(0, 10000),
+    day: Number.isInteger(t.day) && t.day >= 0 && t.day <= 6 ? t.day : null,
+    time: String(t.time ?? "").slice(0, 10),
+    done: t.done === true,
+  };
+};
+
+export const plannerRoutes = Router();
+plannerRoutes.use(requireUser);
+
+plannerRoutes.param("year", (req, res, next, value) => {
+  const year = Number(value);
+  if (!Number.isInteger(year) || year < 2020 || year > 2100) return res.status(400).json({ error: "Enter a valid year." });
+  req.year = year;
+  next();
+});
+
+// tasks is null when this year has never been saved, so the app can start a new plan.
+plannerRoutes.get("/:year", async (req, res) => {
+  const planner = await Planner.findOne({ user: req.user._id, year: req.year }).lean();
+  res.json({ tasks: planner ? planner.tasks : null });
+});
+
+plannerRoutes.put("/:year", async (req, res) => {
+  const list = req.body?.tasks;
+  if (!Array.isArray(list) || list.length > 5000) return res.status(400).json({ error: "Tasks could not be saved." });
+  const tasks = list.map(cleanTask);
+  if (tasks.includes(null)) return res.status(400).json({ error: "One of the tasks is not valid." });
+  await Planner.updateOne({ user: req.user._id, year: req.year }, { $set: { tasks } }, { upsert: true });
+  res.json({ ok: true });
+});
