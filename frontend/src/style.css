@@ -202,6 +202,12 @@ select{text-overflow:ellipsis}
 .plan-link{box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;width:100%;color:var(--ink);background:var(--card);box-shadow:0 3px 12px #0000000f}.plan-link em{opacity:.3}.plan-link strong{margin-top:0;overflow-wrap:anywhere}.plan-link small{margin-top:.25rem}
 
 .plan-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:1rem}.plan-cards .plan-link{margin:0}
+.month-wrap{position:relative;min-width:0}.month-wrap .month{width:100%;height:100%}
+.copy-month{position:absolute;top:.55rem;left:.55rem;z-index:2;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:10px;color:#fff;background:#ffffff2e}
+.copy-month svg{width:18px;height:18px}
+.summary .copy-month{position:static;flex:none;color:var(--ink);background:var(--bg);border:1px solid #7896}
+.copy-months{margin:.8rem 0}
+.copy-months button{min-width:0}
 
 .plan{margin-top:1rem}.plan li.entry{gap:.6rem;margin:10px 0;padding:.9rem;border:0;border-left:5px solid var(--accent);border-radius:8px;background:var(--card);color:var(--ink);box-shadow:0 3px 12px #0000000f;flex-wrap:nowrap}.plan li.entry span{flex:1;min-width:0}.plan li.entry b{display:block;font-size:1.05rem}.plan li.entry small{display:block;margin-top:.2rem;opacity:.75}.plan li.entry button{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;background:var(--bg);color:var(--ink);border:1px solid #7896}.plan-empty{text-align:center;opacity:.7}
 .plan li.entry.trip{gap:.7rem;padding:1rem;border:1px solid #0f766e33;border-radius:16px;background:linear-gradient(135deg,#0f766e12,transparent 65%),var(--card);box-shadow:0 6px 20px #0f766e14}

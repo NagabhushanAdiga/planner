@@ -3,6 +3,7 @@ import { requireUser } from "./auth.js";
 import { Planner } from "./models.js";
 
 const CATEGORIES = ["study", "health", "money", "habits", "travel", "others"];
+const SCOPES = ["week", "month", "year", "custom"];
 
 // Returns only the fields the planner uses, or null if the task can't be shown.
 const cleanTask = (t) => {
@@ -18,6 +19,9 @@ const cleanTask = (t) => {
     day: Number.isInteger(t.day) && t.day >= 0 && t.day <= 6 ? t.day : null,
     time: String(t.time ?? "").slice(0, 10),
     done: t.done === true,
+    scope: SCOPES.includes(t.scope) ? t.scope : "week",
+    group: t.group ? String(t.group).slice(0, 100) : "",
+    custom: t.custom === true,
   };
 };
 
@@ -52,7 +56,7 @@ plannerRoutes.get("/:year", async (req, res) => {
 
 plannerRoutes.put("/:year", async (req, res) => {
   const list = req.body?.tasks;
-  if (!Array.isArray(list) || list.length > 5000) return res.status(400).json({ error: "Tasks could not be saved." });
+  if (!Array.isArray(list) || list.length > 20000) return res.status(400).json({ error: "Tasks could not be saved." });
   const tasks = list.map(cleanTask);
   if (tasks.includes(null)) return res.status(400).json({ error: "One of the tasks is not valid." });
   const trips = cleanEntries(req.body.trips);
