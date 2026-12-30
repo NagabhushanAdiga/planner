@@ -184,16 +184,21 @@ export default function App({ onSave, onLogout, name, year }) {
     setInMonth(true);
     window.scrollTo(0, 0);
   };
-  const placeGoal = (fromId, toId) => {
+  const placeGoal = (fromId, toId, ids) => {
     if (!fromId || !toId || fromId === toId) return;
     flipFrom.current = new Map([...document.querySelectorAll("[data-goal]")].map((el) => [el.dataset.goal, el.getBoundingClientRect().top]));
     setTasks((cur) => {
-      const from = cur.findIndex((t) => t.id === fromId);
-      const to = cur.findIndex((t) => t.id === toId);
-      if (from < 0 || to < 0) return cur;
+      const order = (ids || []).filter((id) => cur.some((t) => t.id === id));
+      const from = order.indexOf(fromId);
+      if (from < 0 || !order.includes(toId)) return cur;
+      const to = order.indexOf(toId);
+      const nextOrder = [...order];
+      const [item] = nextOrder.splice(from, 1);
+      nextOrder.splice(to, 0, item);
+      const byId = new Map(cur.map((t) => [t.id, t]));
+      const slots = cur.flatMap((t, i) => order.includes(t.id) ? [i] : []);
       const next = [...cur];
-      const [item] = next.splice(from, 1);
-      next.splice(to, 0, item);
+      slots.forEach((slot, i) => { next[slot] = byId.get(nextOrder[i]); });
       return next;
     });
   };
@@ -205,8 +210,9 @@ export default function App({ onSave, onLogout, name, year }) {
     setGoalDragId(null);
     setGoalShift(0);
   };
-  const startGoalDrag = (list, id, e) => {
-    if (e.button || list.length < 2) return;
+  const startGoalDrag = (ids, id, e) => {
+    if (e.button || ids.length < 2) return;
+    stopGoalDrag();
     const move = (ev) => moveGoalDrag(ev);
     const up = (ev) => endGoalDrag(ev);
     const disarm = () => {
@@ -214,19 +220,31 @@ export default function App({ onSave, onLogout, name, year }) {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
-    goalDrag.current = { id, pointer: e.pointerId, ids: list.map((t) => t.id), startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, active: false, touch: e.pointerType !== "mouse", timer: null, over: null, disarm };
+    goalDrag.current = { id, pointer: e.pointerId, ids, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, active: false, touch: e.pointerType === "touch", timer: null, over: null, disarm };
     window.addEventListener("pointermove", move, { passive: false });
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     if (goalDrag.current.touch) {
       goalDrag.current.timer = setTimeout(() => {
         if (!goalDrag.current || goalDrag.current.id !== id) return;
         goalDrag.current.active = true;
         setGoalDragId(id);
-      }, 380);
+      }, 420);
     }
   };
+  const goalApi = React.useRef(null);
+  goalApi.current = startGoalDrag;
+  React.useEffect(() => {
+    const down = (e) => {
+      if (e.target.closest("input, .del, .fab, .shade, header, aside, .sheet")) return;
+      const card = e.target.closest("[data-goal]");
+      if (!card?.parentElement) return;
+      const ids = [...card.parentElement.querySelectorAll(":scope > [data-goal]")].map((el) => el.dataset.goal);
+      goalApi.current(ids, card.dataset.goal, e);
+    };
+    document.addEventListener("pointerdown", down);
+    return () => document.removeEventListener("pointerdown", down);
+  }, []);
   const moveGoalDrag = (e) => {
     const d = goalDrag.current;
     if (!d || d.pointer !== e.pointerId) return;
@@ -244,10 +262,13 @@ export default function App({ onSave, onLogout, name, year }) {
     }
     e.preventDefault();
     setGoalShift(e.clientY - d.startY);
+    const dragged = document.querySelector(`[data-goal="${d.id}"]`);
+    if (dragged) dragged.style.pointerEvents = "none";
     const over = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-goal]")?.dataset.goal;
+    if (dragged) dragged.style.pointerEvents = "";
     if (over && d.ids.includes(over) && over !== d.id && over !== d.over) {
       d.over = over;
-      placeGoal(d.id, over);
+      placeGoal(d.id, over, d.ids);
     }
   };
   const endGoalDrag = (e) => {
@@ -373,10 +394,10 @@ export default function App({ onSave, onLogout, name, year }) {
     <button className="fab" onClick={() => setEntry({ kind, id: "", start: "", end: "", what: "" })}><Icon name="add" />Add {label}</button>
   </>);
   const card = (list) => (t) => (
-          <li key={t.id} data-goal={t.id} className={"task " + t.category + (goalDragId === t.id ? " dragging" : "")} style={goalDragId === t.id ? { "--dy": goalShift + "px" } : undefined} onPointerDown={(e) => startGoalDrag(list, t.id, e)}>
-            <input type="checkbox" aria-label={"Done: " + t.title} checked={t.done} onPointerDown={(e) => e.stopPropagation()} onChange={() => t.done ? setTasks(tasks.map((x) => x.id === t.id ? { ...x, done: false } : x)) : setFinishing(t)} />
-            <button className="open" onClick={() => { if (skipGoalClick.current) { skipGoalClick.current = false; return; } setOpen(t); setDraft(t.notes || ""); }}>{t.title}<small><b>{CATS[t.category]}</b>{t.scope === "year" ? "All year " : t.custom ? "Custom " : ""}{t.day != null ? DAYS[t.day] + " " : ""}{timeLabel(t.time)}{t.notes ? " Has details" : ""}</small></button>
-            <button className="del" aria-label={"Delete " + t.title} onPointerDown={(e) => e.stopPropagation()} onClick={() => setDoomed(t)}><Icon name="trash" /></button>
+          <li key={t.id} data-goal={t.id} className={"task " + t.category + (goalDragId === t.id ? " dragging" : "")} style={goalDragId === t.id ? { "--dy": goalShift + "px" } : undefined}>
+            <input type="checkbox" aria-label={"Done: " + t.title} checked={t.done} onChange={() => t.done ? setTasks(tasks.map((x) => x.id === t.id ? { ...x, done: false } : x)) : setFinishing(t)} />
+            <button type="button" className="open" onClick={() => { if (skipGoalClick.current) { skipGoalClick.current = false; return; } setOpen(t); setDraft(t.notes || ""); }}>{t.title}<small><b>{CATS[t.category]}</b>{t.scope === "year" ? "All year " : t.custom ? "Custom " : ""}{t.day != null ? DAYS[t.day] + " " : ""}{timeLabel(t.time)}{t.notes ? " Has details" : ""}</small></button>
+            <button type="button" className="del" aria-label={"Delete " + t.title} onClick={() => setDoomed(t)}><Icon name="trash" /></button>
           </li>
   );
   return (
@@ -474,7 +495,6 @@ export default function App({ onSave, onLogout, name, year }) {
       </div>
       <div className="summary">
         <div><h3>{w.label}</h3><p>{inWeek.filter((t) => t.done).length} of {inWeek.length} {inWeek.length === 1 ? "goal" : "goals"} done</p></div>
-        {monthCopyable(w.month) && <button type="button" className="copy-month in-month" aria-label={"Copy " + MONTHS[w.month] + " goals to another month"} onClick={() => setCopyFrom(w.month)}><Icon name="copy" />Copy</button>}
         <span className="ring" style={{ "--p": pct(inWeek) }}><i>{pct(inWeek)}%</i></span>
       </div>
       <div className="day">

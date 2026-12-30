@@ -210,10 +210,8 @@ select{text-overflow:ellipsis}
 .drag-ghost{position:fixed;z-index:40;pointer-events:none;transform:translate(-50%,-120%) scale(1.04);padding:.45rem .7rem;border-radius:999px;color:#fff;font-weight:800;background:linear-gradient(145deg,hsl(var(--h) 75% 38%),hsl(calc(var(--h) + 45) 75% 27%));box-shadow:0 12px 26px #0006;transition:transform .12s ease}
 body.month-dragging .month-wrap .month{touch-action:none}
 .copy-month svg{width:14px;height:14px}
-.summary .copy-month{display:inline-flex;align-items:center;gap:.3rem;width:auto;flex:none;padding:.45rem .7rem;border-radius:8px;color:var(--ink);background:var(--bg);border:1px solid #7896;font-size:.8rem;font-weight:700}
-.summary .copy-month svg{width:15px;height:15px}
 li.task{touch-action:pan-y;cursor:grab;transition:transform .22s ease,box-shadow .22s ease}
-li.task.dragging{position:relative;z-index:4;cursor:grabbing;animation:none;transform:translateY(var(--dy,0px)) scale(1.03);box-shadow:0 16px 32px #0004;transition:box-shadow .18s ease}
+li.task.dragging{position:relative;z-index:4;cursor:grabbing;animation:none;pointer-events:none;transform:translateY(var(--dy,0px)) scale(1.03);box-shadow:0 16px 32px #0004;transition:box-shadow .18s ease}
 body.goal-dragging{user-select:none}
 body.goal-dragging li.task{touch-action:none}
 @media(prefers-reduced-motion:reduce){li.task,li.task.dragging{transition:none}}
