@@ -5,7 +5,7 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const HOURS = Array.from({ length: 19 }, (_, i) => String(i + 5).padStart(2, "0"));
 const timeLabel = (v) => !v ? "" : v === "morning" ? "Morning" : v === "evening" ? "Evening" : (Number(v) % 12 || 12) + (Number(v) < 12 ? " AM" : " PM");
 const part = (v) => !v ? "" : v === "morning" || Number(v) < 12 ? "morning" : "evening";
-const ICONS = { sun: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5", moon: "M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z", out: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9", back: "M15 5l-7 7 7 7", close: "M6 6l12 12M18 6L6 18", edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", menu: "M4 6h16M4 12h16M4 18h16", home: "M3 11l9-8 9 8M5 10v10h14V10", week: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4", add: "M12 5v14M5 12h14", travel: "M3 12l18-8-6 16-4-6-8-2zM11 14l10-10", copy: "M8 8h12v12H8zM4 16V4h12" };
+const ICONS = { sun: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5", moon: "M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z", out: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9", back: "M15 5l-7 7 7 7", close: "M6 6l12 12M18 6L6 18", edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13", menu: "M4 6h16M4 12h16M4 18h16", home: "M3 11l9-8 9 8M5 10v10h14V10", week: "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4", add: "M12 5v14M5 12h14", travel: "M3 12l18-8-6 16-4-6-8-2zM11 14l10-10", copy: "M9 9h10v10H9zM5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1", up: "M6 14l6-6 6 6", down: "M6 10l6 6 6-6" };
 const Icon = ({ name }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 const CATS = { study: "Job / studies", health: "Health", money: "Money", habits: "Habits", travel: "Travel", others: "Others" };
 const MONTHS = "January February March April May June July August September October November December".split(" ");
@@ -66,14 +66,25 @@ export default function App({ onSave, onLogout, name, year }) {
   const [addMode, setAddMode] = React.useState("week");
   const [customMonths, setCustomMonths] = React.useState([]);
   const [copyFrom, setCopyFrom] = React.useState(null);
+  const [copyTo, setCopyTo] = React.useState(null);
+  const [goalDragId, setGoalDragId] = React.useState(null);
+  const [goalShift, setGoalShift] = React.useState(0);
+  const [monthDrag, setMonthDrag] = React.useState(null);
+  const monthDragRef = React.useRef(null);
+  const skipMonthClick = React.useRef(false);
+  const goalDrag = React.useRef(null);
+  const skipGoalClick = React.useRef(false);
+  const flipFrom = React.useRef(null);
   const [doomed, setDoomed] = React.useState(null);
   const [leave, setLeave] = React.useState(false);
   const [finishing, setFinishing] = React.useState(null);
   const first = React.useRef(true);
   const page = inMonth ? "week-" + week : plans || "home";
   React.useEffect(() => {
-    document.body.style.overflow = menu || open || adding || doomed || leave || finishing || entry || copyFrom !== null ? "hidden" : "";
-  }, [menu, open, adding, doomed, leave, finishing, entry, copyFrom]);
+    document.body.style.overflow = menu || open || adding || doomed || leave || finishing || entry || copyFrom !== null || copyTo !== null || goalDragId || monthDrag ? "hidden" : "";
+    document.body.classList.toggle("goal-dragging", !!goalDragId);
+    document.body.classList.toggle("month-dragging", !!monthDrag);
+  }, [menu, open, adding, doomed, leave, finishing, entry, copyFrom, copyTo, goalDragId, monthDrag]);
   React.useEffect(() => { window.scrollTo(0, 0); }, [inMonth, plans]);
   React.useLayoutEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -100,6 +111,169 @@ export default function App({ onSave, onLogout, name, year }) {
   const pct = (list) => list.length ? Math.round(100 * list.filter((t) => t.done).length / list.length) : 0;
   const inWeek = tasks.filter((t) => t.week === week);
   const monthPct = (m) => pct(tasks.filter((t) => WEEKS[t.week - 1].month === m));
+  const monthCount = (m) => tasks.filter((t) => WEEKS[t.week - 1]?.month === m).length;
+  const monthCopyable = (m) => tasks.some((t) => WEEKS[t.week - 1]?.month === m && t.scope !== "year");
+  const monthAt = (x, y) => {
+    const el = document.elementFromPoint(x, y)?.closest("[data-month]");
+    return el ? Number(el.dataset.month) : null;
+  };
+  const stopMonthDrag = () => {
+    if (monthDragRef.current?.timer) clearTimeout(monthDragRef.current.timer);
+    monthDragRef.current?.disarm?.();
+    monthDragRef.current = null;
+    setMonthDrag(null);
+  };
+  const startMonthDrag = (m, e) => {
+    if (e.button || !monthCopyable(m)) return;
+    const move = (ev) => moveMonthDrag(ev);
+    const up = (ev) => endMonthDrag(ev);
+    const disarm = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    monthDragRef.current = { from: m, pointer: e.pointerId, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, active: false, touch: e.pointerType !== "mouse", timer: null, disarm };
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    if (monthDragRef.current.touch) {
+      monthDragRef.current.timer = setTimeout(() => {
+        if (!monthDragRef.current || monthDragRef.current.from !== m) return;
+        monthDragRef.current.active = true;
+        setMonthDrag({ from: m, x: monthDragRef.current.x, y: monthDragRef.current.y, over: null });
+      }, 380);
+    }
+  };
+  const moveMonthDrag = (e) => {
+    const d = monthDragRef.current;
+    if (!d || d.pointer !== e.pointerId) return;
+    d.x = e.clientX;
+    d.y = e.clientY;
+    const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+    if (!d.active) {
+      if (d.touch) {
+        if (dist > 12) stopMonthDrag();
+        return;
+      }
+      if (dist < 8) return;
+      d.active = true;
+    }
+    e.preventDefault();
+    const over = monthAt(e.clientX, e.clientY);
+    setMonthDrag({ from: d.from, x: e.clientX, y: e.clientY, over: over === d.from ? null : over });
+  };
+  const endMonthDrag = (e) => {
+    const d = monthDragRef.current;
+    if (!d || d.pointer !== e.pointerId) return;
+    const dragged = d.active;
+    const from = d.from;
+    const over = dragged ? monthAt(e.clientX, e.clientY) : null;
+    stopMonthDrag();
+    if (!dragged) return;
+    skipMonthClick.current = true;
+    if (over != null && over !== from && monthCopyable(from)) {
+      setCopyFrom(from);
+      setCopyTo(over);
+    }
+  };
+  const openMonth = (m) => {
+    if (skipMonthClick.current) { skipMonthClick.current = false; return; }
+    const cur = WEEKS[currentWeek(WEEKS) - 1];
+    setWeek(cur.month === m ? cur.n : WEEKS.find((x) => x.month === m).n);
+    setInMonth(true);
+    window.scrollTo(0, 0);
+  };
+  const placeGoal = (fromId, toId) => {
+    if (!fromId || !toId || fromId === toId) return;
+    flipFrom.current = new Map([...document.querySelectorAll("[data-goal]")].map((el) => [el.dataset.goal, el.getBoundingClientRect().top]));
+    setTasks((cur) => {
+      const from = cur.findIndex((t) => t.id === fromId);
+      const to = cur.findIndex((t) => t.id === toId);
+      if (from < 0 || to < 0) return cur;
+      const next = [...cur];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+  };
+  const stopGoalDrag = () => {
+    if (goalDrag.current?.timer) clearTimeout(goalDrag.current.timer);
+    goalDrag.current?.disarm?.();
+    goalDrag.current = null;
+    flipFrom.current = null;
+    setGoalDragId(null);
+    setGoalShift(0);
+  };
+  const startGoalDrag = (list, id, e) => {
+    if (e.button || list.length < 2) return;
+    const move = (ev) => moveGoalDrag(ev);
+    const up = (ev) => endGoalDrag(ev);
+    const disarm = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    goalDrag.current = { id, pointer: e.pointerId, ids: list.map((t) => t.id), startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, active: false, touch: e.pointerType !== "mouse", timer: null, over: null, disarm };
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    if (goalDrag.current.touch) {
+      goalDrag.current.timer = setTimeout(() => {
+        if (!goalDrag.current || goalDrag.current.id !== id) return;
+        goalDrag.current.active = true;
+        setGoalDragId(id);
+      }, 380);
+    }
+  };
+  const moveGoalDrag = (e) => {
+    const d = goalDrag.current;
+    if (!d || d.pointer !== e.pointerId) return;
+    d.x = e.clientX;
+    d.y = e.clientY;
+    const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+    if (!d.active) {
+      if (d.touch) {
+        if (dist > 12) stopGoalDrag();
+        return;
+      }
+      if (dist < 8) return;
+      d.active = true;
+      setGoalDragId(d.id);
+    }
+    e.preventDefault();
+    setGoalShift(e.clientY - d.startY);
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-goal]")?.dataset.goal;
+    if (over && d.ids.includes(over) && over !== d.id && over !== d.over) {
+      d.over = over;
+      placeGoal(d.id, over);
+    }
+  };
+  const endGoalDrag = (e) => {
+    const d = goalDrag.current;
+    if (!d || d.pointer !== e.pointerId) return;
+    if (d.active) skipGoalClick.current = true;
+    stopGoalDrag();
+  };
+  React.useLayoutEffect(() => {
+    const first = flipFrom.current;
+    if (!first || !goalDragId) return;
+    flipFrom.current = null;
+    document.querySelectorAll("[data-goal]").forEach((el) => {
+      if (el.dataset.goal === goalDragId) return;
+      const prev = first.get(el.dataset.goal);
+      if (prev == null) return;
+      const dy = prev - el.getBoundingClientRect().top;
+      if (!dy) return;
+      el.style.transition = "none";
+      el.style.transform = "translateY(" + dy + "px)";
+      requestAnimationFrame(() => {
+        el.style.transition = "transform .22s ease";
+        el.style.transform = "";
+      });
+    });
+  }, [tasks, goalDragId]);
   const monthWeeks = (m) => WEEKS.filter((x) => x.month === m).map((x) => x.n);
   const add = () => {
     if (!title.trim()) return;
@@ -149,6 +323,7 @@ export default function App({ onSave, onLogout, name, year }) {
     const toWeeks = WEEKS.filter((x) => x.month === to);
     const source = tasks.filter((t) => fromWeeks.some((w) => w.n === t.week) && t.scope !== "year");
     if (!source.length) {
+      setCopyTo(null);
       setCopyFrom(null);
       return;
     }
@@ -162,6 +337,7 @@ export default function App({ onSave, onLogout, name, year }) {
     toWeeks.forEach((tw, i) => place(tw, fromWeeks[Math.min(i, fromWeeks.length - 1)], i));
     fromWeeks.slice(toWeeks.length).forEach((sw, i) => place(toWeeks[toWeeks.length - 1], sw, toWeeks.length + i));
     setTasks([...tasks, ...copies]);
+    setCopyTo(null);
     setCopyFrom(null);
   };
   const toggleDay = (i) => setTaskDays((cur) => cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]);
@@ -196,11 +372,11 @@ export default function App({ onSave, onLogout, name, year }) {
     </section>
     <button className="fab" onClick={() => setEntry({ kind, id: "", start: "", end: "", what: "" })}><Icon name="add" />Add {label}</button>
   </>);
-  const card = (t) => (
-          <li key={t.id} className={"task " + t.category}>
-            <input type="checkbox" aria-label={"Done: " + t.title} checked={t.done} onChange={() => t.done ? setTasks(tasks.map((x) => x.id === t.id ? { ...x, done: false } : x)) : setFinishing(t)} />
-            <button className="open" onClick={() => { setOpen(t); setDraft(t.notes || ""); }}>{t.title}<small><b>{CATS[t.category]}</b>{t.scope === "year" ? "All year " : t.custom ? "Custom " : ""}{t.day != null ? DAYS[t.day] + " " : ""}{timeLabel(t.time)}{t.notes ? " Has details" : ""}</small></button>
-            <button className="del" aria-label={"Delete " + t.title} onClick={() => setDoomed(t)}><Icon name="trash" /></button>
+  const card = (list) => (t) => (
+          <li key={t.id} data-goal={t.id} className={"task " + t.category + (goalDragId === t.id ? " dragging" : "")} style={goalDragId === t.id ? { "--dy": goalShift + "px" } : undefined} onPointerDown={(e) => startGoalDrag(list, t.id, e)}>
+            <input type="checkbox" aria-label={"Done: " + t.title} checked={t.done} onPointerDown={(e) => e.stopPropagation()} onChange={() => t.done ? setTasks(tasks.map((x) => x.id === t.id ? { ...x, done: false } : x)) : setFinishing(t)} />
+            <button className="open" onClick={() => { if (skipGoalClick.current) { skipGoalClick.current = false; return; } setOpen(t); setDraft(t.notes || ""); }}>{t.title}<small><b>{CATS[t.category]}</b>{t.scope === "year" ? "All year " : t.custom ? "Custom " : ""}{t.day != null ? DAYS[t.day] + " " : ""}{timeLabel(t.time)}{t.notes ? " Has details" : ""}</small></button>
+            <button className="del" aria-label={"Delete " + t.title} onPointerDown={(e) => e.stopPropagation()} onClick={() => setDoomed(t)}><Icon name="trash" /></button>
           </li>
   );
   return (
@@ -250,21 +426,22 @@ export default function App({ onSave, onLogout, name, year }) {
         <button className="month plan-link" onClick={() => setPlans("custom")}><em aria-hidden="true">✨</em><strong>Custom goals</strong><small>{groupsOf((t) => t.custom).length} {groupsOf((t) => t.custom).length === 1 ? "goal" : "goals"}</small></button>
         <button className="month plan-link" onClick={() => setPlans("year")}><em aria-hidden="true">🎯</em><strong>Set goal for year</strong><small>{groupsOf((t) => t.scope === "year" && !t.custom).length} for the whole year</small></button>
       </div>
+      {tasks.some((t) => t.scope !== "year") && <p className="drag-hint">Drag a month onto another month to copy its goals.</p>}
       <div className="months">
             {MONTHS.map((_, m) => {
               return (
-                <div key={m} className="month-wrap">
-                  <button className="month" style={{ "--h": (170 + m * 29) % 360, animationDelay: m * 0.05 + "s" }} onClick={() => { const cur = WEEKS[currentWeek(WEEKS) - 1]; setWeek(cur.month === m ? cur.n : WEEKS.find((x) => x.month === m).n); setInMonth(true); window.scrollTo(0, 0); }}>
+                <div key={m} data-month={m} className={"month-wrap" + (monthDrag?.from === m ? " dragging" : "") + (monthDrag?.over === m ? " drop" : "")} style={{ "--h": (170 + m * 29) % 360, animationDelay: m * 0.05 + "s" }}>
+                  <button className="month" onPointerDown={(e) => startMonthDrag(m, e)} onClick={() => openMonth(m)}>
                     <em aria-hidden="true">{String(m + 1).padStart(2, "0")}</em>
                     <strong>{MONTHS[m]}</strong>
-                    <small>{monthPct(m)}% done</small>
+                    <small>{monthCount(m)} {monthCount(m) === 1 ? "goal" : "goals"} · {monthPct(m)}% done</small>
                     <i><u style={{ width: monthPct(m) + "%" }} /></i>
                   </button>
-                  <button type="button" className="copy-month" aria-label={"Copy " + MONTHS[m] + " goals to another month"} onClick={() => setCopyFrom(m)}><Icon name="copy" /></button>
                 </div>
               );
             })}
           </div>
+      {monthDrag && <div className="drag-ghost" style={{ left: monthDrag.x, top: monthDrag.y, "--h": (170 + monthDrag.from * 29) % 360 }}>{MONTHS[monthDrag.from]}</div>}
       </>)}
       {plans === "trip" && plan("trip", "Trips planned ✈️", trips, setTrips, "trip")}
       {plans === "leave" && plan("leave", "Leaves applied 🌴", leaves, setLeaves, "leave")}
@@ -297,7 +474,7 @@ export default function App({ onSave, onLogout, name, year }) {
       </div>
       <div className="summary">
         <div><h3>{w.label}</h3><p>{inWeek.filter((t) => t.done).length} of {inWeek.length} {inWeek.length === 1 ? "goal" : "goals"} done</p></div>
-        <button type="button" className="copy-month in-month" aria-label={"Copy " + MONTHS[w.month] + " goals to another month"} onClick={() => setCopyFrom(w.month)}><Icon name="copy" /></button>
+        {monthCopyable(w.month) && <button type="button" className="copy-month in-month" aria-label={"Copy " + MONTHS[w.month] + " goals to another month"} onClick={() => setCopyFrom(w.month)}><Icon name="copy" />Copy</button>}
         <span className="ring" style={{ "--p": pct(inWeek) }}><i>{pct(inWeek)}%</i></span>
       </div>
       <div className="day">
@@ -307,29 +484,35 @@ export default function App({ onSave, onLogout, name, year }) {
         ))}
       </div>
       {day === null ? (
-        <ul>{inWeek.map(card)}</ul>
+        <ul>{inWeek.map(card(inWeek))}</ul>
       ) : (<>
         <div className="mode">
           <button className={mode === "parts" ? "on" : ""} onClick={() => setView("parts")}>Morning &amp; evening</button>
           <button className={mode === "hours" ? "on" : ""} onClick={() => setView("hours")}>Hourly</button>
         </div>
-        {mode === "parts" ? [["Morning", "morning"], ["Evening", "evening"], ["Anytime", ""]].map(([label, slot]) => (
+        {mode === "parts" ? [["Morning", "morning"], ["Evening", "evening"], ["Anytime", ""]].map(([label, slot]) => {
+          const list = inDay.filter((t) => part(t.time) === slot);
+          return (
           <section key={label}>
             <h3 className="slot">{label}</h3>
-            <ul>{inDay.filter((t) => part(t.time) === slot).map(card)}</ul>
+            <ul>{list.map(card(list))}</ul>
             <button className="plus" onClick={() => openAdd(day, slot)}>+ Add to {label.toLowerCase()}</button>
           </section>
-        )) : (<>
-          <ul>{inDay.filter((t) => !/^\d/.test(t.time || "")).map(card)}</ul>
-          {HOURS.map((h) => (
+          );
+        }) : (<>
+          <ul>{inDay.filter((t) => !/^\d/.test(t.time || "")).map(card(inDay.filter((t) => !/^\d/.test(t.time || ""))))}</ul>
+          {HOURS.map((h) => {
+            const list = inDay.filter((t) => t.time === h);
+            return (
             <div className="hour" key={h}>
               <b>{timeLabel(h)}</b>
               <div>
-                <ul>{inDay.filter((t) => t.time === h).map(card)}</ul>
+                <ul>{list.map(card(list))}</ul>
                 <button className="plus" aria-label={"Add goal at " + timeLabel(h)} onClick={() => openAdd(day, h)}>+ Add</button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </>)}
       </>)}
       {day === null && !inWeek.length && <p>No goals this week. Tap Add goal to create one.</p>}
@@ -454,18 +637,30 @@ export default function App({ onSave, onLogout, name, year }) {
           </div>
         </div>
       )}
-      {copyFrom !== null && (
+      {copyFrom !== null && copyTo === null && (
         <div className="shade" onClick={(e) => e.target === e.currentTarget && setCopyFrom(null)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label={"Copy " + MONTHS[copyFrom] + " goals"}>
             <h2>Copy {MONTHS[copyFrom]} goals</h2>
-            <p>{tasks.some((t) => WEEKS[t.week - 1]?.month === copyFrom && t.scope !== "year") ? "Choose the month to copy these goals into. Existing goals in that month stay, and year goals are already on every month." : "This month has no goals to copy yet."}</p>
+            <p>Choose the month to copy these goals into. Existing goals in that month stay, and year goals are already on every month.</p>
             <div className="chips copy-months">
               {MONTHS.map((name, m) => m === copyFrom ? null : (
-                <button type="button" key={name} disabled={!tasks.some((t) => WEEKS[t.week - 1]?.month === copyFrom && t.scope !== "year")} onClick={() => copyMonthGoals(m)}>{name}</button>
+                <button type="button" key={name} onClick={() => setCopyTo(m)}>{name}</button>
               ))}
             </div>
             <div className="sheet-actions">
               <button onClick={() => setCopyFrom(null)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {copyFrom !== null && copyTo !== null && (
+        <div className="shade" style={{ zIndex: 30 }} onClick={(e) => e.target === e.currentTarget && (setCopyTo(null), setCopyFrom(null))}>
+          <div className="sheet" role="alertdialog" aria-modal="true" aria-label="Confirm copy">
+            <h2>Copy these goals?</h2>
+            <p>Copy {MONTHS[copyFrom]} goals into {MONTHS[copyTo]}? Goals already in {MONTHS[copyTo]} will stay.</p>
+            <div className="sheet-actions">
+              <button className="on" onClick={() => copyMonthGoals(copyTo)}>Copy goals</button>
+              <button autoFocus onClick={() => { setCopyTo(null); setCopyFrom(null); }}>Cancel</button>
             </div>
           </div>
         </div>

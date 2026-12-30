@@ -202,12 +202,25 @@ select{text-overflow:ellipsis}
 .plan-link{box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;width:100%;color:var(--ink);background:var(--card);box-shadow:0 3px 12px #0000000f}.plan-link em{opacity:.3}.plan-link strong{margin-top:0;overflow-wrap:anywhere}.plan-link small{margin-top:.25rem}
 
 .plan-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:1rem}.plan-cards .plan-link{margin:0}
-.month-wrap{position:relative;min-width:0}.month-wrap .month{width:100%;height:100%}
-.copy-month{position:absolute;top:.55rem;left:.55rem;z-index:2;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:10px;color:#fff;background:#ffffff2e}
-.copy-month svg{width:18px;height:18px}
-.summary .copy-month{position:static;flex:none;color:var(--ink);background:var(--bg);border:1px solid #7896}
-.copy-months{margin:.8rem 0}
-.copy-months button{min-width:0}
+.drag-hint{margin:.9rem 0 0;font-size:.85rem;opacity:.75}
+.month-wrap{position:relative;min-width:0;height:100%}
+.month-wrap .month{box-sizing:border-box;width:100%;height:100%;display:block;touch-action:pan-y;transition:transform .2s ease,opacity .2s ease,outline-color .2s ease}
+.month-wrap.dragging .month{opacity:.45;transform:scale(.97);animation:none}
+.month-wrap.drop .month{outline:3px solid #fff;outline-offset:-3px;transform:scale(1.04)}
+.drag-ghost{position:fixed;z-index:40;pointer-events:none;transform:translate(-50%,-120%) scale(1.04);padding:.45rem .7rem;border-radius:999px;color:#fff;font-weight:800;background:linear-gradient(145deg,hsl(var(--h) 75% 38%),hsl(calc(var(--h) + 45) 75% 27%));box-shadow:0 12px 26px #0006;transition:transform .12s ease}
+body.month-dragging .month-wrap .month{touch-action:none}
+.copy-month svg{width:14px;height:14px}
+.summary .copy-month{display:inline-flex;align-items:center;gap:.3rem;width:auto;flex:none;padding:.45rem .7rem;border-radius:8px;color:var(--ink);background:var(--bg);border:1px solid #7896;font-size:.8rem;font-weight:700}
+.summary .copy-month svg{width:15px;height:15px}
+li.task{touch-action:pan-y;cursor:grab;transition:transform .22s ease,box-shadow .22s ease}
+li.task.dragging{position:relative;z-index:4;cursor:grabbing;animation:none;transform:translateY(var(--dy,0px)) scale(1.03);box-shadow:0 16px 32px #0004;transition:box-shadow .18s ease}
+body.goal-dragging{user-select:none}
+body.goal-dragging li.task{touch-action:none}
+@media(prefers-reduced-motion:reduce){li.task,li.task.dragging{transition:none}}
+@media(prefers-reduced-motion:reduce){.month-wrap .month,.drag-ghost{transition:none}}
+.copy-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:.8rem 0}
+.copy-months button{width:100%;min-width:0;min-height:44px;padding:.55rem .3rem}
+.sheet:has(.copy-months){max-height:90dvh}
 
 .plan{margin-top:1rem}.plan li.entry{gap:.6rem;margin:10px 0;padding:.9rem;border:0;border-left:5px solid var(--accent);border-radius:8px;background:var(--card);color:var(--ink);box-shadow:0 3px 12px #0000000f;flex-wrap:nowrap}.plan li.entry span{flex:1;min-width:0}.plan li.entry b{display:block;font-size:1.05rem}.plan li.entry small{display:block;margin-top:.2rem;opacity:.75}.plan li.entry button{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;background:var(--bg);color:var(--ink);border:1px solid #7896}.plan-empty{text-align:center;opacity:.7}
 .plan li.entry.trip{gap:.7rem;padding:1rem;border:1px solid #0f766e33;border-radius:16px;background:linear-gradient(135deg,#0f766e12,transparent 65%),var(--card);box-shadow:0 6px 20px #0f766e14}
